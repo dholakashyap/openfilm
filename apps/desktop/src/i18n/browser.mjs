@@ -5,6 +5,7 @@
 export const BROWSER_WORDS = {
   en: {
     previewFailed: 'Could not load this file. It may be damaged or unsupported.',
+    previewSource: 'Markdown source',
     defaultBrowser: 'Default browser', browserFailed: 'Could not open the page in this browser',
     newTab: 'New Tab', copyAddress: 'Copy Address', signIn: 'Sign in to Google in This Tab',
     ask: {
@@ -21,6 +22,7 @@ export const BROWSER_WORDS = {
   },
   'zh-CN': {
     previewFailed: '文件加载失败，文件可能已损坏或格式不受支持。',
+    previewSource: 'Markdown 原文',
     defaultBrowser: '系统默认浏览器', browserFailed: '无法在该浏览器中打开网页',
     newTab: '新建标签页', copyAddress: '复制网址', signIn: '在此标签页登录 Google',
     ask: {
@@ -37,6 +39,7 @@ export const BROWSER_WORDS = {
   },
   ja: {
     previewFailed: 'ファイルを読み込めませんでした。',
+    previewSource: 'Markdown のソース',
     defaultBrowser: '既定のブラウザ', browserFailed: 'このブラウザでページを開けませんでした',
     newTab: '新しいタブ', copyAddress: 'アドレスをコピー', signIn: 'このタブで Google にログイン',
     ask: {
@@ -53,6 +56,7 @@ export const BROWSER_WORDS = {
   },
   ko: {
     previewFailed: '파일을 불러올 수 없습니다.',
+    previewSource: 'Markdown 원문',
     defaultBrowser: '기본 브라우저', browserFailed: '이 브라우저에서 페이지를 열 수 없습니다',
     newTab: '새 탭', copyAddress: '주소 복사', signIn: '이 탭에서 Google에 로그인',
     ask: {
@@ -69,6 +73,7 @@ export const BROWSER_WORDS = {
   },
   es: {
     previewFailed: 'No se pudo cargar el archivo.',
+    previewSource: 'Código Markdown',
     defaultBrowser: 'Navegador predeterminado', browserFailed: 'No se pudo abrir la página en este navegador',
     newTab: 'Nueva pestaña', copyAddress: 'Copiar dirección', signIn: 'Iniciar sesión en Google en esta pestaña',
     ask: {

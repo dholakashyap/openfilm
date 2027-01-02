@@ -31,7 +31,7 @@
 import { BaseWindow, Menu, WebContentsView, app, clipboard, dialog, nativeImage, nativeTheme, session, shell, systemPreferences } from 'electron';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { previewScheme, previewResponse } from './chat-file.mjs';
+import { previewRoute, previewScheme, previewResponse } from './chat-file.mjs';
 import { createWriteStream, mkdirSync, readFileSync, writeFile, writeFileSync } from 'node:fs';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -382,7 +382,7 @@ export function createBrowser(o) {
         const url = new URL(details.url);
         const file = previews.get(url.hostname);
         const allowed = file && file.owner === details.webContentsId && details.method === 'GET'
-          && (url.pathname === '/' ? details.resourceType === 'mainFrame' : url.pathname === '/content' && ['image', 'media'].includes(details.resourceType));
+          && previewRoute(file.path, url.pathname, details.resourceType);
         callback({ cancel: !allowed });
         return;
       }

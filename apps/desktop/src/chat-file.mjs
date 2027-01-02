@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { BROWSER_WORDS } from './i18n/browser.mjs';
 import { TYPES } from 'openfilm/kernel/folder-server';
 import { clipKind } from 'openfilm/kernel/media-kind';
+import { MAX_MARKDOWN, markdownPage } from './chat-markdown.mjs';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 
 /** A literal project-relative path. Even approved external media links are outside a chat preview.
@@ -44,7 +45,7 @@ export const previewScheme = { scheme: 'openfilm-chat-file', privileges: { stand
 export function previewPage(path, language) {
   const name = path.split('/').pop() ?? '';
   const escape = (/** @type {string} */ text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-  const error = (BROWSER_WORDS[/** @type {keyof typeof BROWSER_WORDS} */ (language)] ?? BROWSER_WORDS.en).previewFailed;
+  const error = wordsIn(language).previewFailed;
   const kind = clipKind(name);
   const tag = kind === 'still' ? 'img' : kind === 'sound' ? 'audio' : kind === 'video' ? 'video' : null;
   return `<!doctype html><meta charset="utf-8"><title>${escape(name)}</title>
@@ -53,12 +54,20 @@ export function previewPage(path, language) {
 ${tag ? `<${tag} controls onerror="this.hidden=true;document.querySelector('p').hidden=false" src="/content">${tag === 'img' ? '' : `</${tag}>`}` : ''}`;
 }
 
+const wordsIn = (/** @type {string} */ language) => BROWSER_WORDS[/** @type {keyof typeof BROWSER_WORDS} */ (language)] ?? BROWSER_WORDS.en;
+const MARKDOWN = /\.(?:md|markdown)$/i;
+/** What a tab may ask of a file's preview: the page itself, a Markdown file as written, and media for the page.
+ * @param {string} path @param {string} route @param {string} type */
+export const previewRoute = (path, route, type) => route === '/content' ? ['image', 'media'].includes(type)
+  : type === 'mainFrame' && (route === '/' || route === '/raw' && MARKDOWN.test(path));
+
 /** Only an opaque, tab-owned URL reaches here. Check again on every read, including a reload after a symlink change.
  * @param {{root: string, path: string}} file @param {Request} request @param {string} language */
 export async function previewResponse(file, request, language) {
   const route = new URL(request.url).pathname;
   const headers = { 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'" };
-  const text = route === '/' && /\.(?:html?|txt|md|json|csv|srt|vtt|css|m?js|ts|xml|yaml|yml)$/i.test(file.path);
+  const markdown = MARKDOWN.test(file.path);
+  const text = route === '/raw' ? markdown : route === '/' && /\.(?:html?|txt|md|markdown|json|csv|srt|vtt|css|m?js|ts|xml|yaml|yml)$/i.test(file.path);
   const viewer = () => new Response(previewPage(file.path, language), { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
   const missing = () => text ? viewer() : new Response(null, { status: 404 });
   if (route === '/' && !text) return viewer();
@@ -75,6 +84,14 @@ export async function previewResponse(file, request, language) {
     if (!actual || actual.dev !== info.dev || actual.ino !== info.ino) throw new Error('File changed');
     const size = info.size;
     if (!size && text) { await handle.close(); return viewer(); }
+    if (markdown && route === '/' && size <= MAX_MARKDOWN) {
+      const page = markdownPage(await handle.readFile('utf8'), file.path.split('/').pop() ?? '', { source: wordsIn(language).previewSource, language });
+      await handle.close();
+      return new Response(page, { headers: {
+        'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+        'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-type': 'text/html; charset=utf-8',
+      } });
+    }
     const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? '');
     const start = range?.[1] ? Number(range[1]) : range?.[2] ? Math.max(0, size - Number(range[2])) : 0;
     const end = range?.[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
